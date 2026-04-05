@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Book Supply Chain Dashboard</title>
+    <meta name="description" content="Interactive dashboard for global book supply chain mapping across 3 regions with data tables, map visualization, and distribution flow connections.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <div class="brand-icon">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                    <path d="M14 2L26 8V20L14 26L2 20V8L14 2Z" stroke="url(#navGrad)" stroke-width="2" fill="none"/>
+                    <path d="M14 8L20 11V17L14 20L8 17V11L14 8Z" fill="url(#navGrad2)" opacity="0.6"/>
+                    <defs>
+                        <linearGradient id="navGrad" x1="2" y1="2" x2="26" y2="26">
+                            <stop stop-color="#60A5FA"/>
+                            <stop offset="1" stop-color="#A78BFA"/>
+                        </linearGradient>
+                        <linearGradient id="navGrad2" x1="8" y1="8" x2="20" y2="20">
+                            <stop stop-color="#60A5FA"/>
+                            <stop offset="1" stop-color="#818CF8"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <span class="brand-text">Global Supply Chain</span>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" id="tab-data" onclick="switchPage('data')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/>
+                    <line x1="3" y1="15" x2="21" y2="15"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
+                <span>Data Table</span>
+            </button>
+            <button class="nav-tab" id="tab-map" onclick="switchPage('map')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                    <line x1="8" y1="2" x2="8" y2="18"/>
+                    <line x1="16" y1="6" x2="16" y2="22"/>
+                </svg>
+                <span>Map Visualization</span>
+            </button>
+        </div>
+        <div class="nav-info">
+            <span class="data-badge" id="dataCountBadge">0 records</span>
+        </div>
+    </nav>
+
+    <!-- Page 1: Data Table -->
+    <section class="page active" id="page-data">
+        <div class="page-header">
+            <div class="header-content">
+                <h1 class="page-title">
+                    <span class="title-icon">📊</span>
+                    Master Data Table
+                </h1>
+                <p class="page-subtitle">Complete dataset from the Global Book Supply Chain Mapping spreadsheet</p>
+            </div>
+        </div>
+
+        <!-- Filters Bar -->
+        <div class="filters-bar" id="filtersBar">
+            <div class="search-box">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Search across all columns..." class="search-input">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Region</label>
+                <select id="filterRegion" class="filter-select">
+                    <option value="">All Regions</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Negara</label>
+                <select id="filterNegara" class="filter-select">
+                    <option value="">All Countries</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Jenis Data</label>
+                <select id="filterJenisData" class="filter-select">
+                    <option value="">All Types</option>
+                </select>
+            </div>
+            <button class="btn-clear-filters" id="btnClearFilters" onclick="clearFilters()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+                Clear
+            </button>
+        </div>
+
+        <!-- Table Container -->
+        <div class="table-container">
+            <table class="data-table" id="dataTable">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-col="0" onclick="sortTable(0)">
+                            <span>Region</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="1" onclick="sortTable(1)">
+                            <span>Negara</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="2" onclick="sortTable(2)">
+                            <span>Pelabuhan Asal</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="3" onclick="sortTable(3)">
+                            <span>Pelabuhan Tujuan</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="4" onclick="sortTable(4)">
+                            <span>Jenis Data</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="5" onclick="sortTable(5)">
+                            <span>Nama Entitas</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th class="sortable" data-col="6" onclick="sortTable(6)">
+                            <span>Nilai Data</span>
+                            <span class="sort-icon">⇅</span>
+                        </th>
+                        <th>Link Sumber</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" id="paginationBar">
+            <div class="pagination-info">
+                Showing <span id="showingFrom">0</span>–<span id="showingTo">0</span> of <span id="totalRecords">0</span> records
+            </div>
+            <div class="pagination-controls">
+                <button class="page-btn" id="btnFirst" onclick="goToPage(1)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+                </button>
+                <button class="page-btn" id="btnPrev" onclick="goToPage(currentPage - 1)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <div class="page-numbers" id="pageNumbers"></div>
+                <button class="page-btn" id="btnNext" onclick="goToPage(currentPage + 1)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <button class="page-btn" id="btnLast" onclick="goToPage(totalPages)">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+                </button>
+            </div>
+            <div class="page-size-selector">
+                <label>Rows:</label>
+                <select id="pageSizeSelect" onchange="changePageSize(this.value)">
+                    <option value="15">15</option>
+                    <option value="25" selected>25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 2: Map Visualization -->
+    <section class="page" id="page-map">
+        <div class="map-wrapper">
+            <div id="map" class="map-container"></div>
+            
+            <!-- Map Controls Panel -->
+            <div class="map-controls" id="mapControls">
+                <h3 class="controls-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                    </svg>
+                    Layer Controls
+                </h3>
+                
+                <div class="control-section">
+                    <h4 class="section-label">Markers</h4>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="togglePorts" checked onchange="toggleLayer('ports')">
+                        <span class="toggle-switch"></span>
+                        <span class="toggle-label">
+                            <span class="toggle-icon port-icon">⚓</span> Ports
+                        </span>
+                    </label>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggleWarehouses" checked onchange="toggleLayer('warehouses')">
+                        <span class="toggle-switch"></span>
+                        <span class="toggle-label">
+                            <span class="toggle-icon wh-icon">🏭</span> Warehouses
+                        </span>
+                    </label>
+                </div>
+
+                <div class="control-section">
+                    <h4 class="section-label">Routes</h4>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggleR1R2" checked onchange="toggleLayer('r1r2')">
+                        <span class="toggle-switch"></span>
+                        <span class="toggle-label">
+                            <span class="route-line r1r2-line"></span> R1 → R2
+                        </span>
+                    </label>
+                    <label class="toggle-control">
+                        <input type="checkbox" id="toggleR2R3" checked onchange="toggleLayer('r2r3')">
+                        <span class="toggle-switch"></span>
+                        <span class="toggle-label">
+                            <span class="route-line r2r3-line"></span> R2 → R3
+                        </span>
+                    </label>
+                </div>
+
+                <div class="control-section">
+                    <h4 class="section-label">Highlight Region</h4>
+                    <div class="region-buttons">
+                        <button class="region-btn active" data-region="all" onclick="highlightRegion('all')">All</button>
+                        <button class="region-btn r1" data-region="1" onclick="highlightRegion('1')">R1</button>
+                        <button class="region-btn r2" data-region="2" onclick="highlightRegion('2')">R2</button>
+                        <button class="region-btn r3" data-region="3" onclick="highlightRegion('3')">R3</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="map-legend" id="mapLegend">
+                <h3 class="legend-title">Legend</h3>
+                <div class="legend-section">
+                    <h4>Regions</h4>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: rgba(239, 68, 68, 0.35); border: 2px solid #EF4444;"></span>
+                        <span>Region 1 — Origin (US, UK)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: rgba(59, 130, 246, 0.35); border: 2px solid #3B82F6;"></span>
+                        <span>Region 2 — Hub (SG, AU, EG, TR, CN)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: rgba(34, 197, 94, 0.35); border: 2px solid #22C55E;"></span>
+                        <span>Region 3 — Channel</span>
+                    </div>
+                </div>
+                <div class="legend-section">
+                    <h4>Nodes</h4>
+                    <div class="legend-item">
+                        <span class="legend-marker port-marker">⚓</span>
+                        <span>Port</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-marker wh-marker">🏭</span>
+                        <span>Warehouse</span>
+                    </div>
+                </div>
+                <div class="legend-section">
+                    <h4>Connections</h4>
+                    <div class="legend-item">
+                        <span class="legend-line" style="background: #F59E0B;"></span>
+                        <span>R1 → R2 Route</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-line" style="background: #10B981;"></span>
+                        <span>R2 → R3 Route</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="data.js"></script>
+    <script src="maritime-routes.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
